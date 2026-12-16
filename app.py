@@ -30,7 +30,7 @@ def download():
     opsi = {
         "outtmpl": os.path.join(folder, "%(title).80B.%(ext)s"),
         "noplaylist": True,
-        "max_filesize": 500 * 1024 * 1024,
+        "max_filesize": 200 * 1024 * 1024,
     }
     if jenis == "audio":
         opsi["format"] = "bestaudio/best"
@@ -50,7 +50,7 @@ def download():
         app.logger.error(e)
         shutil.rmtree(folder, ignore_errors=True)
         return jsonify(error="Gagal mengunduh. Pastikan videonya publik "
-                             "dan ukurannya di bawah 500 MB."), 500
+                             "dan ukurannya di bawah 200 MB."), 500
 
     path = os.path.join(folder, nama)
 
@@ -64,7 +64,6 @@ def download():
 
     return Response(kirim(), mimetype="application/octet-stream", headers={
         "Content-Disposition": f"attachment; filename*=UTF-8''{quote(nama)}",
-        "Content-Length": str(os.path.getsize(path)),
     })
 
 if __name__ == "__main__":
