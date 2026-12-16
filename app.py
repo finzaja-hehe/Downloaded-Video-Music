@@ -1,11 +1,10 @@
-import os, shutil, tempfile
+import os, re, shutil, tempfile
 from urllib.parse import urlparse, quote
 from flask import Flask, request, render_template, jsonify, Response
 import yt_dlp
 
 app = Flask(__name__)
 
-# Hanya situs ini yang diizinkan, supaya server tidak disalahgunakan
 SITUS = ("youtube.com", "youtu.be", "tiktok.com", "facebook.com", "fb.watch",
          "instagram.com", "twitter.com", "x.com", "soundcloud.com", "vimeo.com")
 
@@ -31,6 +30,7 @@ def download():
         "outtmpl": os.path.join(folder, "%(title).80B.%(ext)s"),
         "noplaylist": True,
         "max_filesize": 200 * 1024 * 1024,
+        "cachedir": False,
     }
     if jenis == "audio":
         opsi["format"] = "bestaudio/best"
@@ -45,12 +45,15 @@ def download():
     try:
         with yt_dlp.YoutubeDL(opsi) as ydl:
             ydl.download([url])
-        nama = next(f for f in os.listdir(folder) if not f.endswith(".part"))
+        files = [f for f in os.listdir(folder) if not f.endswith(".part")]
+        if not files:
+            raise RuntimeError("Tidak ada file terunduh, mungkin lebih dari 200 MB.")
+        nama = files[0]
     except Exception as e:
         app.logger.error(e)
         shutil.rmtree(folder, ignore_errors=True)
-        return jsonify(error="Gagal mengunduh. Pastikan videonya publik "
-                             "dan ukurannya di bawah 200 MB."), 500
+        pesan = re.sub(r"\x1b\[[0-9;]*m", "", str(e))[:300]
+        return jsonify(error="Gagal: " + pesan), 500
 
     path = os.path.join(folder, nama)
 
